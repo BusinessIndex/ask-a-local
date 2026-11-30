@@ -1,0 +1,11 @@
+# Keep repo/dev files out of the public site
+.git
+.DS_Store
+.wrangler
+node_modules
+tools
+README.md
+README.en.md
+wrangler.jsonc
+.gitignore
+.assetsignore
