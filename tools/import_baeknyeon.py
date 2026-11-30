@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""백년가게 공공데이터 CSV -> baeknyeon.js
+"""백년가게 공공데이터 CSV -> lib/baeknyeon.json
 
 원본: 공공데이터포털 "소상공인시장진흥공단_전국 백년가게 지정리스트 현황 정보"
       https://www.data.go.kr/data/15132695/fileData.do  (이용허락범위 제한 없음)
@@ -7,7 +7,7 @@
 사용법:  python3 tools/import_baeknyeon.py <내려받은.csv>
 
 CSV에는 상호와 주소만 있어서 주소를 OpenStreetMap(Nominatim)으로 좌표 변환한다.
-건물 단위로 정확히 잡힌 곳만 baeknyeon.js에 넣고, 나머지는
+건물 단위로 정확히 잡힌 곳만 lib/baeknyeon.json에 넣고, 나머지는
 tools/baeknyeon-unmatched.csv에 남긴다. 변환 결과는 tools/baeknyeon-geocache.json에
 캐시되므로 다시 돌려도 새 항목만 조회한다 (Nominatim 정책: 초당 1건 이하).
 """
@@ -16,7 +16,7 @@ import csv, json, os, re, sys, time, urllib.parse, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "baeknyeon-geocache.json")
 UNMATCHED = os.path.join(HERE, "baeknyeon-unmatched.csv")
-OUT = os.path.join(HERE, "..", "baeknyeon.js")
+OUT = os.path.join(HERE, "..", "lib", "baeknyeon.json")
 GU_FIX = {"충구": "중구", "동대무": "동대문구"}  # 원본 오타
 TIP = "Government-designated \"100-Year Shop\" (백년가게): a small local business that has been running for 30+ years."
 
@@ -125,18 +125,17 @@ def main():
         else:
             missed.append([no, name.strip(), addr.strip()])
 
+    # 출처: 공공데이터포털 소상공인시장진흥공단 전국 백년가게 지정리스트 (서울, 좌표 확인된 곳만)
+    # 좌표: © OpenStreetMap contributors (Nominatim)
     with open(OUT, "w", encoding="utf-8") as f:
-        f.write("// 자동 생성 파일: tools/import_baeknyeon.py 로 만든다. 직접 고치지 말 것.\n")
-        f.write("// 출처: 공공데이터포털 소상공인시장진흥공단 전국 백년가게 지정리스트 (서울, 좌표 확인된 곳만)\n")
-        f.write("// 좌표: © OpenStreetMap contributors (Nominatim)\n")
-        f.write("window.BAEKNYEON_PLACES = [\n")
+        f.write("[\n")
         f.write(",\n".join("  " + json.dumps(p, ensure_ascii=False) for p in places))
-        f.write("\n];\n")
+        f.write("\n]\n")
     with open(UNMATCHED, "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["연번", "업체명", "업체주소"])
         w.writerows(missed)
-    print(f"서울 {len(seoul)}곳 중 {len(places)}곳 -> baeknyeon.js, {len(missed)}곳 -> tools/baeknyeon-unmatched.csv")
+    print(f"서울 {len(seoul)}곳 중 {len(places)}곳 -> lib/baeknyeon.json, {len(missed)}곳 -> tools/baeknyeon-unmatched.csv")
 
 
 if __name__ == "__main__":

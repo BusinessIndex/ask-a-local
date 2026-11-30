@@ -1,7 +1,4 @@
-// 자동 생성 파일: tools/import_baeknyeon.py 로 만든다. 직접 고치지 말 것.
-// 출처: 공공데이터포털 소상공인시장진흥공단 전국 백년가게 지정리스트 (서울, 좌표 확인된 곳만)
-// 좌표: © OpenStreetMap contributors (Nominatim)
-window.BAEKNYEON_PLACES = [
+[
   {"id": "b3", "name": "Manseokjang", "ko": "만석장", "cat": "heritage", "lat": 37.655807, "lng": 126.949528, "addr": "서울 은평구 대서문길 43-10 2층", "tip": "Government-designated \"100-Year Shop\" (백년가게): a small local business that has been running for 30+ years.", "tags": ["100-Year Shop"], "by": "public data (SEMAS)"},
   {"id": "b22", "name": "Hanarohoegwan", "ko": "하나로회관", "cat": "heritage", "lat": 37.572102, "lng": 126.985422, "addr": "서울 종로구 인사동5길25", "tip": "Government-designated \"100-Year Shop\" (백년가게): a small local business that has been running for 30+ years.", "tags": ["100-Year Shop"], "by": "public data (SEMAS)"},
   {"id": "b53", "name": "Saemanpomyeonok", "ko": "새만포면옥", "cat": "heritage", "lat": 37.61414, "lng": 126.917476, "addr": "서울 은평구 연서로 171(갈현동. 동연빌딩 1,2층)", "tip": "Government-designated \"100-Year Shop\" (백년가게): a small local business that has been running for 30+ years.", "tags": ["100-Year Shop"], "by": "public data (SEMAS)"},
@@ -100,4 +97,4 @@ window.BAEKNYEON_PLACES = [
   {"id": "b1466", "name": "Sedorak", "ko": "세도락", "cat": "heritage", "lat": 37.573723, "lng": 127.057778, "addr": "서울특별시 동대문구 전농로 98 (답십리동) 1층 세도락", "tip": "Government-designated \"100-Year Shop\" (백년가게): a small local business that has been running for 30+ years.", "tags": ["100-Year Shop"], "by": "public data (SEMAS)"},
   {"id": "b1469", "name": "Huraendeu", "ko": "후랜드", "cat": "heritage", "lat": 37.530617, "lng": 127.035163, "addr": "서울특별시 강남구 압구정로 309 (압구정동, 현대아파트) [압구정동, 주구센타] 비동 1층 105호 후랜드", "tip": "Government-designated \"100-Year Shop\" (백년가게): a small local business that has been running for 30+ years.", "tags": ["100-Year Shop"], "by": "public data (SEMAS)"},
   {"id": "b1471", "name": "Hanolmyeongju", "ko": "한올명주", "cat": "heritage", "lat": 37.570097, "lng": 126.999828, "addr": "서울특별시 종로구 창경궁로 88 (예지동) 광장시장 1층 210호", "tip": "Government-designated \"100-Year Shop\" (백년가게): a small local business that has been running for 30+ years.", "tags": ["100-Year Shop"], "by": "public data (SEMAS)"}
-];
+]

@@ -1,5 +1,8 @@
+import type { Area, Category, Place } from "./types";
+import baeknyeon from "./baeknyeon.json";
+
 // 동네 목록: 검색창에서 고를 수 있는 지역. center는 대략적인 동 중심 좌표.
-window.AREAS = [
+export const AREAS: Area[] = [
   { id: "yeoksam", name: "Yeoksam-dong", ko: "역삼동", district: "Gangnam-gu", lat: 37.5006, lng: 127.0364 },
   { id: "nonhyeon", name: "Nonhyeon-dong", ko: "논현동", district: "Gangnam-gu", lat: 37.5112, lng: 127.0286 },
   { id: "samseong", name: "Samseong-dong", ko: "삼성동", district: "Gangnam-gu", lat: 37.5140, lng: 127.0565 },
@@ -12,13 +15,13 @@ window.AREAS = [
 ];
 
 // 카테고리. 새 카테고리는 여기에 한 줄 추가하면 필터 칩과 핀에 자동 반영된다.
-window.CATEGORIES = [
+export const CATEGORIES: Category[] = [
   { id: "food", label: "Food", emoji: "🍜", color: "#e8590c" },
   { id: "cafe", label: "Cafe", emoji: "☕", color: "#8d5a2b" },
   { id: "store", label: "Convenience store", emoji: "🏪", color: "#2f9e44" },
   { id: "bank", label: "Bank / ATM", emoji: "🏧", color: "#1971c2" },
   { id: "pharmacy", label: "Pharmacy", emoji: "💊", color: "#c2255c" },
-  // 백년가게: 정부 지정 30년 이상 가게. 음식점 외 업종도 섞여 있어 별도 카테고리로 둔다. 데이터는 baeknyeon.js
+  // 백년가게: 정부 지정 30년 이상 가게. 음식점 외 업종도 섞여 있어 별도 카테고리로 둔다. 데이터는 lib/baeknyeon.json
   { id: "heritage", label: "100-Year Shop", emoji: "🏅", color: "#7048e8" },
 ];
 
@@ -27,7 +30,7 @@ window.CATEGORIES = [
 //
 // 필드: id, name(영문), ko(한글 상호: 택시/길 물을 때 보여주는 용도), cat, lat, lng,
 //       tip(로컬이 알려주는 한 줄 정보), tags(외국인에게 중요한 조건), by(제보자)
-window.SEED_PLACES = [
+export const SEED_PLACES: Place[] = [
   { id: "s1", name: "[Sample] Pork soup & rice", ko: "[샘플] 돼지국밥집", cat: "food", lat: 37.5012, lng: 127.0351,
     tip: "Open 24h. Order at the kiosk by the door — it has an English button top-right. Rice is already in the soup.",
     tags: ["English kiosk", "Solo-friendly", "24h"], by: "Chulhee" },
@@ -62,3 +65,8 @@ window.SEED_PLACES = [
     tip: "Sells prepaid SIM cards at the counter — ask for 'yusim' (유심).",
     tags: ["SIM card", "24h", "Apple Pay OK"], by: "Chulhee" },
 ];
+
+// 백년가게: tools/import_baeknyeon.py 가 만드는 자동 생성 데이터
+export const BAEKNYEON_PLACES = baeknyeon as Place[];
+
+export const CAT_BY_ID: Record<string, Category> = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
