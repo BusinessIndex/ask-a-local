@@ -106,6 +106,29 @@
     </div>
   </dialog>
 
+  <dialog id="placeTipDialog" aria-labelledby="placeTipTitle">
+    <div class="dlg">
+      <header>
+        <h2 id="placeTipTitle">Add a tip</h2>
+        <button id="placeTipClose" type="button" class="x" aria-label="Close">✕</button>
+      </header>
+      <div class="scroll">
+        <form id="placeTipForm" class="form" novalidate>
+          <p id="placeTipFor" class="status"></p>
+          <label>What should a visitor know? <small>in English · 영어로</small>
+            <textarea name="tip" rows="4" required maxlength="300" placeholder="Go before 11:30 to skip the lunch queue."></textarea></label>
+          <label>Your name <small>제보자 이름</small>
+            <input name="by" maxlength="30"></label>
+          <p id="placeTipError" class="error" role="alert" hidden></p>
+        </form>
+      </div>
+      <footer>
+        <button id="placeTipCancel" type="button">Cancel</button>
+        <button type="submit" form="placeTipForm" class="primary">Save tip</button>
+      </footer>
+    </div>
+  </dialog>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="data.js"></script>
   <script src="baeknyeon.js"></script>

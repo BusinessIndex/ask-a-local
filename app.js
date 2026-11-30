@@ -2,12 +2,20 @@
   const AREAS = window.AREAS, CATS = window.CATEGORIES;
   const catById = Object.fromEntries(CATS.map(c => [c.id, c]));
   const STORE_KEY = "localguide.myTips.v1";
+  const PLACE_TIPS_KEY = "localguide.placeTips.v1"; // 기존 장소에 덧붙인 팁: { 장소id: [{ id, tip, by }] }
+  const NAME_KEY = "localguide.myName";
   const $ = id => document.getElementById(id);
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   function loadMine() {
     try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; } catch { return []; }
+  }
+  function loadPlaceTips() {
+    try { return JSON.parse(localStorage.getItem(PLACE_TIPS_KEY)) || {}; } catch { return {}; }
+  }
+  function savePlaceTips() {
+    try { localStorage.setItem(PLACE_TIPS_KEY, JSON.stringify(state.placeTips)); } catch { /* private mode: keep in memory */ }
   }
   function saveMine() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state.mine)); } catch { /* private mode: keep in memory */ }
@@ -19,6 +27,7 @@
     cats: new Set(), // empty = all
     applePay: false, // true면 "Apple Pay" 태그가 있는 곳만
     mine: loadMine(),
+    placeTips: loadPlaceTips(),
     selected: null,
   };
 
@@ -61,6 +70,16 @@
 
   const tagsHtml = p => (p.tags?.length ? `<div class="tags">${p.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : "");
 
+  // 장소에 달린 추가 팁: 데이터 파일의 more 와, 이 브라우저에서 덧붙인 것(mine: 지울 수 있음)
+  const extraTips = p => [...(p.more || []), ...(state.placeTips[p.id] || []).map(t => ({ ...t, mine: true }))];
+
+  function extraTipsHtml(p) {
+    return extraTips(p).map(t => `<div class="more">
+        <p class="tip">${esc(t.tip)}</p>
+        <div class="by">${t.by ? `Tip from ${esc(t.by)}` : "Another tip"}${t.mine ? ` · <button type="button" class="link" data-remove-tip="${esc(t.id)}" data-place="${esc(p.id)}">Remove</button>` : ""}</div>
+      </div>`).join("");
+  }
+
   function popupHtml(p) {
     const dest = encodeURIComponent((p.ko || p.name).replace(/,/g, " "));
     return `<div class="nm">${esc(p.name)}</div>
@@ -68,6 +87,8 @@
       ${p.addr ? `<div class="by">${esc(p.addr)}</div>` : ""}
       <p class="tip">${esc(p.tip)}</p>${tagsHtml(p)}
       ${p.by ? `<div class="by">Tip from ${esc(p.by)}</div>` : ""}
+      ${extraTipsHtml(p)}
+      <button type="button" class="addHere" data-add-tip="${esc(p.id)}">＋ Add a tip for this place</button>
       <a href="https://map.kakao.com/link/to/${dest},${p.lat},${p.lng}" target="_blank" rel="noopener">Directions (KakaoMap) ↗</a>`;
   }
 
@@ -81,7 +102,7 @@
     markers.clear();
     for (const p of list) {
       const m = L.marker([p.lat, p.lng], { icon: pinIcon(catById[p.cat] || CATS[0]), title: p.name })
-        .bindPopup(popupHtml(p))
+        .bindPopup(popupHtml(p), { maxHeight: 360 })
         .on("click", () => select(p.id, false));
       m.addTo(markerLayer);
       markers.set(p.id, m);
@@ -94,7 +115,7 @@
           return `<li data-id="${esc(p.id)}" class="${p.id === state.selected ? "sel" : ""}">
             <div class="ico" style="background:${c.color}">${c.emoji}</div>
             <div><div class="nm">${esc(p.name)}</div>${p.ko ? `<div class="ko">${esc(p.ko)}</div>` : ""}
-              <p class="tip">${esc(p.tip)}</p>${tagsHtml(p)}</div>
+              <p class="tip">${esc(p.tip)}</p>${tagsHtml(p)}${extraTips(p).length ? `<div class="by">＋${extraTips(p).length} more tip${extraTips(p).length === 1 ? "" : "s"}</div>` : ""}</div>
             <div class="dist">${fmtDist(p.d)}<br>🚶 ${walkMin(p.d)} min</div>
           </li>`;
         }).join("")
@@ -198,9 +219,65 @@
   // 팁 추가는 팝업(add.js)에서 한다. 지금 보고 있는 위치에서 시작하게 넘겨준다.
   $("addBtn").addEventListener("click", () => window.AddTip.open(map.getCenter()));
 
+  // ---------- add a tip to an existing place ----------
+  const ptDialog = $("placeTipDialog"), ptForm = $("placeTipForm");
+  let ptPlace = null;
+  const allPlaces = () => [...window.SEED_PLACES, ...(window.BAEKNYEON_PLACES || []), ...state.mine];
+
+  function openPlaceTip(id) {
+    ptPlace = allPlaces().find(p => p.id === id);
+    if (!ptPlace) return;
+    ptForm.reset();
+    try { ptForm.by.value = JSON.parse(localStorage.getItem(NAME_KEY)) || ""; } catch { /* ignore */ }
+    $("placeTipFor").textContent = `For: ${ptPlace.name}${ptPlace.ko ? ` · ${ptPlace.ko}` : ""}`;
+    $("placeTipError").hidden = true;
+    ptDialog.showModal();
+    ptForm.tip.focus();
+  }
+  // 저장/삭제 뒤 다시 그리고 그 장소의 말풍선을 다시 연다
+  function refreshPlace(id) { render(); select(id); }
+
+  ptForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const tip = ptForm.tip.value.trim(), by = ptForm.by.value.trim();
+    if (!tip) {
+      $("placeTipError").textContent = "Write your tip. 팁을 적어 주세요.";
+      $("placeTipError").hidden = false;
+      return ptForm.tip.focus();
+    }
+    (state.placeTips[ptPlace.id] ||= []).push({ id: "t" + Date.now().toString(36), tip, by });
+    savePlaceTips();
+    try { localStorage.setItem(NAME_KEY, JSON.stringify(by)); } catch { /* ignore */ }
+    ptDialog.close();
+    refreshPlace(ptPlace.id);
+  });
+  ptForm.addEventListener("input", () => { $("placeTipError").hidden = true; });
+  $("placeTipCancel").addEventListener("click", () => ptDialog.close());
+  $("placeTipClose").addEventListener("click", () => ptDialog.close());
+  ptDialog.addEventListener("click", e => { if (e.target === ptDialog) ptDialog.close(); });
+
+  // 말풍선 안의 버튼. Leaflet 이 말풍선의 클릭을 밖으로 내보내지 않으므로 말풍선 요소에 직접 건다.
+  map.on("popupopen", e => {
+    const el = e.popup.getElement();
+    if (el.dataset.bound) return;
+    el.dataset.bound = "1";
+    el.addEventListener("click", ev => {
+      const add = ev.target.closest("[data-add-tip]");
+      if (add) return openPlaceTip(add.dataset.addTip);
+      const rm = ev.target.closest("[data-remove-tip]");
+      if (!rm) return;
+      const pid = rm.dataset.place;
+      state.placeTips[pid] = (state.placeTips[pid] || []).filter(t => t.id !== rm.dataset.removeTip);
+      if (!state.placeTips[pid].length) delete state.placeTips[pid];
+      savePlaceTips();
+      refreshPlace(pid);
+    });
+  });
+
   // 팝업에서 저장/삭제하면 다시 읽어 그린다. 새로 저장한 팁은 바로 선택해서 보여준다.
   window.addEventListener("tips-changed", e => {
     state.mine = loadMine();
+    state.placeTips = loadPlaceTips();
     const p = state.mine.find(x => x.id === e.detail.id);
     if (!p) return render();
     if (meters(state.center, p) > state.radius) state.center = { lat: p.lat, lng: p.lng, label: "your tip" };

@@ -4,6 +4,7 @@
   const CATS = window.CATEGORIES.filter(c => c.id !== "heritage"); // 백년가게는 공공데이터 전용
   const catById = Object.fromEntries(CATS.map(c => [c.id, c]));
   const STORE_KEY = "localguide.myTips.v1", NAME_KEY = "localguide.myName";
+  const PLACE_TIPS_KEY = "localguide.placeTips.v1"; // 기존 장소에 덧붙인 팁 (app.js 와 같은 키)
   const QUICK_TAGS = ["English menu", "English spoken", "Foreign cards OK", "Apple Pay OK", "Solo-friendly", "Vegetarian option", "24h", "Tax refund"];
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -178,8 +179,10 @@
 
   // ---------- 내가 추가한 팁 ----------
   function renderMine() {
-    $("mine").hidden = state.mine.length === 0;
-    $("mineCount").textContent = `(${state.mine.length})`;
+    // 기존 장소에 덧붙인 팁만 있어도 내보내기 버튼이 보여야 한다
+    const extra = Object.values(store.get(PLACE_TIPS_KEY, {})).reduce((n, a) => n + a.length, 0);
+    $("mine").hidden = state.mine.length === 0 && extra === 0;
+    $("mineCount").textContent = `(${state.mine.length} place${state.mine.length === 1 ? "" : "s"}${extra ? `, ${extra} tip${extra === 1 ? "" : "s"} on other places` : ""})`;
     $("mineList").innerHTML = state.mine.map(p => {
       const c = catById[p.cat] || CATS[0];
       return `<li data-id="${esc(p.id)}">
@@ -197,6 +200,8 @@
       if (!confirm(`Delete "${p.name}"?`)) return;
       state.mine = state.mine.filter(x => x.id !== id);
       store.set(STORE_KEY, state.mine);
+      const pt = store.get(PLACE_TIPS_KEY, {});
+      if (pt[id]) { delete pt[id]; store.set(PLACE_TIPS_KEY, pt); }
       if (state.editing === id) resetForm();
       renderMine();
       return changed(null);
@@ -217,7 +222,9 @@
   });
 
   $("exportBtn").addEventListener("click", () => {
-    const blob = new Blob([JSON.stringify(state.mine, null, 2)], { type: "application/json" });
+    // places: 새로 추가한 장소, placeTips: 기존 장소에 덧붙인 팁 (장소 id 별)
+    const data = { places: state.mine, placeTips: store.get(PLACE_TIPS_KEY, {}) };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "my-tips.json" });
     a.click();
     URL.revokeObjectURL(a.href);

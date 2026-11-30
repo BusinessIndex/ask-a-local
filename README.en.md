@@ -23,7 +23,8 @@ Open `http://localhost:5178`. The map (Leaflet, OpenStreetMap) loads from the in
 - **Neighborhood search**: works in English or Korean (`Yeoksam`, `역삼동`). "Near me" uses your current location.
 - **Filters**: category, radius (500 m / 1 km / 2 km), and whether Apple Pay is accepted.
 - **Place cards**: English name, Korean name (to show a taxi driver or staff), tip, tags, distance and walking time, and a KakaoMap directions link.
-- **Add a tip**: "Add a tip" → tap the location on the map → fill in the form. Tips are saved in that browser only; "Export my tips" downloads them as JSON.
+- **Add a tip**: "Add a tip" → find an address or tap the location on the map → fill in the form. Tips are saved in that browser only; "Export my tips" downloads them as JSON.
+- **Add a tip to an existing place**: open a place's popup and press "Add a tip for this place" to attach another tip to it.
 
 ## Adding places
 
@@ -31,7 +32,8 @@ The data everyone sees lives in one file, [`data.js`](data.js).
 
 1. Add the place in the app with "Add a tip" (the coordinates are captured for you).
 2. Download `my-tips.json` with "Export my tips".
-3. Paste its entries into `SEED_PLACES` in `data.js` and commit.
+3. Paste the file's `places` entries into `SEED_PLACES` in `data.js` and commit.
+4. `placeTips` holds tips added to existing places, keyed by place `id`. Copy them onto that place's entry as `more: [{ tip: "...", by: "..." }]`.
 
 Entry format:
 

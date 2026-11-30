@@ -70,6 +70,10 @@ main { position: relative; min-height: 0; }
 .here { width: 16px; height: 16px; border-radius: 50%; background: #1971c2; border: 3px solid #fff; box-shadow: 0 0 0 4px rgba(25,113,194,.25); }
 .leaflet-popup-content { margin: 12px 14px; font: inherit; min-width: 200px; }
 .leaflet-popup-content .ko { font-size: 16px; color: var(--ink); }
+.more { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.more .tip { margin: 0; }
+button.link { border: 0; background: none; padding: 0; color: var(--muted); text-decoration: underline; font-size: 12px; }
+.addHere { display: block; width: 100%; margin-top: 10px; padding: 6px 10px; font-size: 13px; font-weight: 600; color: var(--accent); border-color: var(--accent); }
 .leaflet-popup-content a { display: inline-block; margin-top: 8px; color: var(--accent); font-weight: 600; text-decoration: none; }
 
 /* ---------- 팁 추가 팝업 ---------- */
