@@ -2,7 +2,7 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import L from "leaflet";
-import { CATEGORIES, CAT_BY_ID } from "@/lib/data";
+import { CATEGORIES, CAT_BY_ID, SOJU_LEVELS, sojuBottles } from "@/lib/data";
 import type { Category, ExtraTip, LatLng, Place, PlaceTips } from "@/lib/types";
 import { TILE_ATTRIBUTION, TILE_URL, esc } from "@/lib/util";
 
@@ -47,6 +47,7 @@ function popupHtml(p: Place, placeTips: PlaceTips) {
   return `<div class="nm">${esc(p.name)}</div>
     ${p.ko ? `<div class="ko">${esc(p.ko)}</div>` : ""}
     ${p.addr ? `<div class="by">${esc(p.addr)}</div>` : ""}
+    ${p.soju ? `<div class="sojuBadge">${sojuBottles(p.soju)} Level ${p.soju}: ${esc(SOJU_LEVELS[p.soju - 1].title)}<small>${esc(SOJU_LEVELS[p.soju - 1].desc)}</small></div>` : ""}
     <p class="tip">${esc(p.tip)}</p>${tagsHtml(p)}
     ${p.by ? `<div class="by">Tip from ${esc(p.by)}</div>` : ""}
     ${more}

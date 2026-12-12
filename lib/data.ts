@@ -70,3 +70,11 @@ export const SEED_PLACES: Place[] = [
 export const BAEKNYEON_PLACES = baeknyeon as Place[];
 
 export const CAT_BY_ID: Record<string, Category> = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+
+/** 소주병 등급: 음주량이 아니라 현지인 몰입도(Local Immersion) */
+export const SOJU_LEVELS = [
+  { n: 1, title: "Easy Entry", desc: "Clean, friendly spot that first-timers love. Spice level adjustable.", ko: "외국인 초보자도 편한 깔끔한 집" },
+  { n: 2, title: "True Local", desc: "Mostly office workers and regulars. Feel the real drink-with-dinner culture.", ko: "단골 위주, 반주 문화를 체감하는 노포" },
+  { n: 3, title: "Hardcore Master", desc: "Faded sign, tiny menu — one spoon of soup and you get it. A hidden shrine.", ko: "간판도 희미한 숨은 성지" },
+] as const;
+export const sojuBottles = (n: number) => "🍾".repeat(n);

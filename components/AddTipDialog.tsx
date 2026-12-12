@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
-import { CATEGORIES, CAT_BY_ID } from "@/lib/data";
+import { CATEGORIES, CAT_BY_ID, SOJU_LEVELS, sojuBottles } from "@/lib/data";
 import type { LatLng, Place, PlaceTips } from "@/lib/types";
 import { QUICK_TAGS, TILE_ATTRIBUTION, TILE_URL } from "@/lib/util";
 import { KAKAO_CAT, searchKakao } from "@/lib/kakao";
@@ -41,6 +41,7 @@ export default function AddTipDialog({ start, mine, placeTips, myName, onSave, o
   const [latlng, setLatlng] = useState<LatLng | null>(null);
   const [cat, setCat] = useState(CATS[0].id);
   const [tags, setTags] = useState<string[]>([]);
+  const [soju, setSoju] = useState<0 | 1 | 2 | 3>(0); // 0 = 안 매김
   const [f, setF] = useState(EMPTY);
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -59,7 +60,7 @@ export default function AddTipDialog({ start, mine, placeTips, myName, onSave, o
   });
 
   const reset = () => {
-    setLatlng(null); setCat(CATS[0].id); setTags([]); setEditing(null);
+    setLatlng(null); setCat(CATS[0].id); setTags([]); setSoju(0); setEditing(null);
     setF({ ...EMPTY, by: myName }); // 제보자 이름은 기억해 둔 것으로 채운다
     setError(""); setStatus({ msg: HINT, ok: false }); setQuery(""); setHits([]); setAddr("");
     clearTimeout(debounce.current); seq.current++;
@@ -195,6 +196,7 @@ export default function AddTipDialog({ start, mine, placeTips, myName, onSave, o
       tags: [...new Set([...QUICK_TAGS.filter(t => tags.includes(t)), ...extra])],
       by: f.by.trim(),
       ...(addr && { addr }),
+      ...(soju && cat === "food" && { soju }), // 소주병 등급은 음식점에만
     });
   };
 
@@ -203,6 +205,7 @@ export default function AddTipDialog({ start, mine, placeTips, myName, onSave, o
     setEditing(p.id);
     setCat(CAT_BY_ID[p.cat] && p.cat !== "heritage" ? p.cat : CATS[0].id);
     setTags(all.filter(t => QUICK_TAGS.includes(t)));
+    setSoju(p.soju || 0);
     setAddr(p.addr || "");
     setF({ name: p.name, ko: p.ko || "", tip: p.tip, tags: all.filter(t => !QUICK_TAGS.includes(t)).join(", "), by: p.by || "" });
     place(p, true);
@@ -278,6 +281,20 @@ export default function AddTipDialog({ start, mine, placeTips, myName, onSave, o
               <label>What should a visitor know? <small>in English · 영어로</small>
                 <textarea {...field("tip")} rows={3} required maxLength={300} placeholder="Order at the kiosk by the door — it has an English button." /></label>
               <div className="count"><span id="tipCount">{f.tip.length}</span>/300</div>
+              {cat === "food" && <>
+                <div className="label">Soju rating <small>소주병 등급 · how local is it? (optional)</small></div>
+                <div id="sojuPick" className="soju pick" role="radiogroup" aria-label="Soju rating">
+                  {SOJU_LEVELS.map(l => (
+                    <button key={l.n} type="button" role="radio" data-soju={l.n} aria-checked={soju === l.n} aria-pressed={soju === l.n}
+                      // 같은 등급을 다시 누르면 해제
+                      onClick={() => setSoju(s => (s === l.n ? 0 : l.n))}>
+                      <span className="b">{sojuBottles(l.n)}</span>
+                      <b>Level {l.n}: {l.title}</b>
+                      <small>{l.desc}<br />{l.ko}</small>
+                    </button>
+                  ))}
+                </div>
+              </>}
               <div className="label">Good to know <small>해당하는 것 선택</small></div>
               <div id="tagPick" className="chips pick" role="group" aria-label="Tags">
                 {QUICK_TAGS.map(t => (

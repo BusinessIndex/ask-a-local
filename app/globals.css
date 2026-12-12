@@ -125,3 +125,13 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
   header { padding: 10px 16px 0; }
   .sub { display: none; }
 }
+
+/* 소주병 등급 */
+.soju.pick { display: grid; gap: 6px; }
+.soju.pick button { display: grid; grid-template-columns: 64px 1fr; column-gap: 8px; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; font: inherit; }
+.soju.pick button .b { grid-row: span 2; font-size: 18px; letter-spacing: -2px; align-self: center; }
+.soju.pick button small { color: var(--muted); font-size: 12px; }
+.soju.pick button[aria-pressed="true"] { border-color: #2f9e44; background: #ebfbee; box-shadow: 0 0 0 1px #2f9e44 inset; }
+.sojuBadge { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 600; color: #2b8a3e; background: #ebfbee; border-radius: 999px; padding: 1px 8px; }
+.sojuBadge small { display: block; font-weight: 400; color: var(--muted); }
+.leaflet-popup-content .sojuBadge { border-radius: 8px; padding: 4px 8px; }

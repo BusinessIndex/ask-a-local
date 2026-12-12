@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AREAS, BAEKNYEON_PLACES, CATEGORIES, CAT_BY_ID, SEED_PLACES } from "@/lib/data";
+import { AREAS, BAEKNYEON_PLACES, CATEGORIES, CAT_BY_ID, SEED_PLACES, SOJU_LEVELS, sojuBottles } from "@/lib/data";
 import type { Area, LatLng, Place, PlaceTips } from "@/lib/types";
 import { NAME_KEY, PLACE_TIPS_KEY, STORE_KEY, fmtDist, hasApplePay, meters, store, walkMin } from "@/lib/util";
 import MapView, { extraTips, type MapHandle } from "./MapView";
@@ -180,6 +180,7 @@ export default function App() {
                 <div>
                   <div className="nm">{p.name}</div>
                   {p.ko && <div className="ko">{p.ko}</div>}
+                  {p.soju && <div className="sojuBadge" title={SOJU_LEVELS[p.soju - 1].desc}>{sojuBottles(p.soju)} {SOJU_LEVELS[p.soju - 1].title}</div>}
                   <p className="tip">{p.tip}</p>
                   {!!p.tags?.length && <div className="tags">{p.tags.map(t => <span key={t}>{t}</span>)}</div>}
                   {more > 0 && <div className="by">＋{more} more tip{more === 1 ? "" : "s"}</div>}

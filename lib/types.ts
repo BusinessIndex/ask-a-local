@@ -17,6 +17,8 @@ export type Place = {
   addr?: string;
   /** 로컬이 알려주는 한 줄 정보 */
   tip: string;
+  /** 소주병 등급 (음식점만): 현지인 몰입도. 1 Easy Entry, 2 True Local, 3 Hardcore Master */
+  soju?: 1 | 2 | 3;
   /** 외국인에게 중요한 조건 */
   tags?: string[];
   /** 제보자 */
