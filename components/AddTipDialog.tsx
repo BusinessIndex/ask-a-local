@@ -5,17 +5,19 @@ import L from "leaflet";
 import { CATEGORIES, CAT_BY_ID } from "@/lib/data";
 import type { LatLng, Place, PlaceTips } from "@/lib/types";
 import { QUICK_TAGS, TILE_ATTRIBUTION, TILE_URL } from "@/lib/util";
+import { KAKAO_CAT, searchKakao } from "@/lib/kakao";
 import { pinIcon } from "./MapView";
 import { useDialog } from "./useDialog";
 
 // 백년가게는 공공데이터 전용이라 직접 추가할 수 없다
 const CATS = CATEGORIES.filter(c => c.id !== "heritage");
 
-const HINT = "Type an address above, or tap the map to drop a pin. 주소를 입력하거나 지도를 눌러 핀을 놓으세요.";
+const HINT = "Type a place name or address above, or tap the map to drop a pin. 가게 이름이나 주소를 입력하거나 지도를 눌러 핀을 놓으세요.";
 const PIN_SET = "📍 Pin set. Drag it to adjust. 핀을 끌어 위치를 고칠 수 있어요.";
 const EMPTY = { name: "", ko: "", tip: "", tags: "", by: "" };
 
-type SearchHit = { display_name: string; lat: string; lon: string };
+/** 검색 결과 한 건. 카카오 결과에는 상호(ko), 카테고리, 주소가 함께 온다. */
+type SearchHit = { key: string; title: string; sub: string; lat: number; lng: number; ko?: string; cat?: string; addr?: string };
 
 type Props = {
   /** 팝업이 열려 있으면 지도 화면에서 보고 있던 위치, 닫혀 있으면 null */
@@ -46,6 +48,9 @@ export default function AddTipDialog({ start, mine, placeTips, myName, onSave, o
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [searching, setSearching] = useState(false);
+  const [addr, setAddr] = useState(""); // 카카오 검색으로 고른 곳의 주소 (말풍선에 표시)
+  const debounce = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const seq = useRef(0); // 늦게 도착한 이전 검색 결과는 버린다
 
   const field = (k: keyof typeof EMPTY) => ({
     name: k,
@@ -56,7 +61,8 @@ export default function AddTipDialog({ start, mine, placeTips, myName, onSave, o
   const reset = () => {
     setLatlng(null); setCat(CATS[0].id); setTags([]); setEditing(null);
     setF({ ...EMPTY, by: myName }); // 제보자 이름은 기억해 둔 것으로 채운다
-    setError(""); setStatus({ msg: HINT, ok: false }); setQuery(""); setHits([]);
+    setError(""); setStatus({ msg: HINT, ok: false }); setQuery(""); setHits([]); setAddr("");
+    clearTimeout(debounce.current); seq.current++;
   };
 
   const place = (ll: LatLng, pan = false) => {
@@ -100,33 +106,69 @@ export default function AddTipDialog({ start, mine, placeTips, myName, onSave, o
     }
   }, [latlng, cat]);
 
-  // ---------- 주소 / 장소 이름으로 찾기 ----------
-  // OpenStreetMap(Nominatim) 검색. 정책상 자동완성은 안 되고, Find 를 누를 때만 한 번 조회한다.
-  // 한국 주소는 건물이 아니라 길 단위로만 잡히는 경우가 많아, 찾은 뒤 핀을 끌어 맞추게 한다.
+  // ---------- 가게 이름 / 주소로 찾기 ----------
+  // 카카오 장소 검색을 먼저 쓴다: 타이핑하면 지도에서 보고 있는 곳 근처의 가게가 자동으로 뜨고,
+  // 고르면 핀(건물 위치), 한글 상호, 카테고리, 주소가 채워진다.
+  // 카카오를 쓸 수 없으면(키 없음, 등록 안 된 도메인 등) OpenStreetMap 으로 대신한다.
+  // OpenStreetMap 은 정책상 자동완성이 안 되고 길 단위로만 잡히는 경우가 많아, Find 를 눌러야 찾고 핀을 끌어 맞추게 한다.
   const pick = (r: SearchHit) => {
     setHits([]);
-    place({ lat: +r.lat, lng: +r.lon }, true);
-    setStatus({ msg: "📍 Pin set from search. Check it and drag to the exact spot. 검색 위치에 핀을 놓았어요. 정확한 자리로 끌어 맞춰 주세요.", ok: true });
-  };
-  const find = async () => {
-    const q = query.trim();
-    if (!q || searching) return;
-    setSearching(true); setHits([]);
-    setStatus({ msg: "Searching… 찾는 중", ok: false });
-    try {
-      const url = "https://nominatim.openstreetmap.org/search?" +
-        new URLSearchParams({ q, format: "jsonv2", limit: "5", countrycodes: "kr", "accept-language": "ko,en" });
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(String(res.status));
-      const found: SearchHit[] = await res.json();
-      if (!found.length) setStatus({ msg: "No match. Try a shorter address, or tap the map. 결과가 없어요. 주소를 짧게 줄이거나 지도를 눌러 주세요.", ok: false });
-      else if (found.length === 1) pick(found[0]);
-      else { setStatus({ msg: "Pick one below. 아래에서 고르세요.", ok: false }); setHits(found); }
-    } catch {
-      setStatus({ msg: "Search failed. Tap the map instead. 검색에 실패했어요. 지도를 눌러 주세요.", ok: false });
-    } finally {
-      setSearching(false);
+    place(r, true);
+    if (r.ko !== undefined) {
+      setF(v => ({ ...v, ko: r.ko! }));
+      if (r.cat && CAT_BY_ID[r.cat]) setCat(r.cat);
+      setAddr(r.addr || "");
+      setStatus({ msg: `📍 ${r.ko} selected. Korean name${r.cat ? " and category" : ""} filled in. 상호${r.cat ? "와 카테고리" : ""}를 채웠어요.`, ok: true });
+    } else {
+      setStatus({ msg: "📍 Pin set from search. Check it and drag to the exact spot. 검색 위치에 핀을 놓았어요. 정확한 자리로 끌어 맞춰 주세요.", ok: true });
     }
+  };
+
+  async function searchOsm(q: string): Promise<SearchHit[]> {
+    const url = "https://nominatim.openstreetmap.org/search?" +
+      new URLSearchParams({ q, format: "jsonv2", limit: "5", countrycodes: "kr", "accept-language": "ko,en" });
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(String(res.status));
+    const found: { place_id: number; display_name: string; lat: string; lon: string }[] = await res.json();
+    return found.map(r => ({ key: "o" + r.place_id, title: r.display_name, sub: "", lat: +r.lat, lng: +r.lon }));
+  }
+
+  /** live: 타이핑 중 자동 검색이면 true. 이때는 카카오만 쓰고 결과가 하나여도 자동으로 고르지 않는다. */
+  const find = async (q = query.trim(), live = false) => {
+    if (!q) { setHits([]); return; }
+    const my = ++seq.current;
+    setSearching(true);
+    if (!live) setStatus({ msg: "Searching… 찾는 중", ok: false });
+    try {
+      const c = map.current?.getCenter();
+      const kakao = await searchKakao(q, c && { lat: c.lat, lng: c.lng });
+      let found: SearchHit[];
+      if (kakao) {
+        found = kakao.map(r => ({
+          key: "k" + r.id, title: r.place_name, sub: `${r.category_name.split(" > ").pop()} · ${r.road_address_name || r.address_name}`,
+          lat: +r.y, lng: +r.x, ko: r.place_name, cat: KAKAO_CAT[r.category_group_code], addr: r.road_address_name || r.address_name,
+        }));
+      } else if (live) {
+        return; // 카카오를 못 쓰면 자동완성은 하지 않는다
+      } else {
+        found = await searchOsm(q);
+      }
+      if (my !== seq.current) return;
+      setHits(found);
+      if (!found.length) setStatus({ msg: "No match. Try another name or address, or tap the map. 결과가 없어요. 다른 이름이나 주소로 찾거나 지도를 눌러 주세요.", ok: false });
+      else if (found.length === 1 && !live) pick(found[0]);
+      else setStatus({ msg: "Pick one below. 아래에서 고르세요.", ok: false });
+    } catch {
+      if (my === seq.current) setStatus({ msg: "Search failed. Tap the map instead. 검색에 실패했어요. 지도를 눌러 주세요.", ok: false });
+    } finally {
+      if (my === seq.current) setSearching(false);
+    }
+  };
+  const onQuery = (v: string) => {
+    setQuery(v);
+    clearTimeout(debounce.current);
+    if (v.trim().length < 2) { seq.current++; setHits([]); return; }
+    debounce.current = setTimeout(() => find(v.trim(), true), 300);
   };
   const nearMe = () => {
     if (!navigator.geolocation) return setError("Location isn't available in this browser.");
@@ -152,6 +194,7 @@ export default function AddTipDialog({ start, mine, placeTips, myName, onSave, o
       tip,
       tags: [...new Set([...QUICK_TAGS.filter(t => tags.includes(t)), ...extra])],
       by: f.by.trim(),
+      ...(addr && { addr }),
     });
   };
 
@@ -160,6 +203,7 @@ export default function AddTipDialog({ start, mine, placeTips, myName, onSave, o
     setEditing(p.id);
     setCat(CAT_BY_ID[p.cat] && p.cat !== "heritage" ? p.cat : CATS[0].id);
     setTags(all.filter(t => QUICK_TAGS.includes(t)));
+    setAddr(p.addr || "");
     setF({ name: p.name, ko: p.ko || "", tip: p.tip, tags: all.filter(t => !QUICK_TAGS.includes(t)).join(", "), by: p.by || "" });
     place(p, true);
     scroll.current?.scrollTo({ top: 0, behavior: "smooth" });
@@ -194,16 +238,20 @@ export default function AddTipDialog({ start, mine, placeTips, myName, onSave, o
             <fieldset>
               <legend>1. Where is it? <small>위치</small></legend>
               <div className="row">
-                <input id="addrInput" type="search" autoComplete="off" aria-label="Address or place name"
-                  placeholder="Address or place name · 주소나 장소 이름"
-                  value={query} onChange={e => setQuery(e.target.value)}
+                <input id="addrInput" type="search" autoComplete="off" aria-label="Place name or address"
+                  placeholder="Place name or address · 가게 이름이나 주소"
+                  value={query} onChange={e => onQuery(e.target.value)}
                   // Enter 는 폼 제출 대신 검색
-                  onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); find(); } }} />
-                <button id="addrFind" type="button" onClick={find}>Find</button>
+                  onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(debounce.current); find(); } }} />
+                <button id="addrFind" type="button" onClick={() => { clearTimeout(debounce.current); find(); }} disabled={searching}>Find</button>
                 <button id="addNearMe" type="button" title="Use my location" aria-label="Use my location" onClick={nearMe}>📍</button>
               </div>
               <ul id="addrResults" hidden={hits.length === 0}>
-                {hits.map((r, i) => <li key={i}><button type="button" onClick={() => pick(r)}>{r.display_name}</button></li>)}
+                {hits.map(r => (
+                  <li key={r.key}><button type="button" onClick={() => pick(r)}>
+                    <span className="hit">{r.title}</span>{r.sub && <small>{r.sub}</small>}
+                  </button></li>
+                ))}
               </ul>
               <div id="addMap" ref={mapEl} />
               <p id="locStatus" className={"status" + (status.ok ? " ok" : "")}>{status.msg}</p>

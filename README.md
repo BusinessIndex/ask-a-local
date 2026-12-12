@@ -21,6 +21,14 @@ npm install
 npm run dev
 ```
 
+팁 추가 팝업의 가게 검색은 카카오 장소 검색을 씁니다. 폴더에 `.env.local` 파일을 만들고 카카오 JavaScript 키를 넣습니다(git에는 올라가지 않습니다).
+
+```
+NEXT_PUBLIC_KAKAO_JS_KEY=<카카오 JavaScript 키>
+```
+
+키는 [카카오 개발자 사이트](https://developers.kakao.com)에서 발급하고, **플랫폼 → Web**에 앱을 띄울 주소(`http://localhost:3000`, 배포 주소 등)를 등록해야 동작합니다. 키가 없거나 등록되지 않은 주소에서는 OpenStreetMap 주소 검색으로 대신합니다.
+
 `http://localhost:3000` 에서 확인합니다. 지도 타일(OpenStreetMap)을 인터넷에서 불러오므로 온라인 상태여야 합니다.
 
 ## 빌드와 배포
@@ -30,6 +38,8 @@ npm run dev
 ```bash
 npm run build
 ```
+
+카카오 키는 빌드할 때 결과물에 들어갑니다. Cloudflare 자동 배포에서 빌드한다면 빌드 환경변수에 `NEXT_PUBLIC_KAKAO_JS_KEY`를 넣어야 합니다.
 
 결과물은 `out/` 폴더에 생깁니다. Cloudflare는 `wrangler.jsonc` 설정대로 `out/`을 그대로 올립니다.
 
@@ -42,7 +52,7 @@ npx wrangler deploy
 - **동네 검색**: 영문·한글 모두 가능 (`Yeoksam`, `역삼동`). "Near me"는 현재 위치 기준.
 - **필터**: 카테고리, 반경(500 m / 1 km / 2 km), Apple Pay 가능 여부.
 - **장소 카드**: 영문 이름, 한글 상호(택시 기사나 직원에게 보여주는 용도), 팁, 태그, 거리와 도보 시간, 카카오맵 길찾기 링크.
-- **팁 추가**: "Add a tip" → 주소 검색이나 지도에서 위치 선택 → 입력. 그 브라우저에만 저장되며 "Export my tips"로 JSON을 내려받을 수 있습니다.
+- **팁 추가**: "Add a tip" → 가게 이름이나 주소 검색(고르면 위치, 한글 상호, 카테고리가 채워짐), 또는 지도에서 위치 선택 → 입력. 그 브라우저에만 저장되며 "Export my tips"로 JSON을 내려받을 수 있습니다.
 - **기존 장소에 팁 추가**: 장소의 말풍선에서 "Add a tip for this place"를 누르면 그 장소에 팁을 덧붙일 수 있습니다.
 
 ## 장소 추가하기
@@ -86,6 +96,7 @@ npx wrangler deploy
 | `components/AddTipDialog.tsx` | 팁 추가 팝업 (추가, 수정, 삭제, 내보내기) |
 | `components/PlaceTipDialog.tsx` | 기존 장소에 팁을 덧붙이는 팝업 |
 | `lib/data.ts` | 동네, 카테고리, 장소 데이터 |
+| `lib/kakao.ts` | 카카오 장소 검색 |
 | `lib/baeknyeon.json` | 백년가게 데이터 (자동 생성) |
 | `tools/` | 백년가게 가져오기 스크립트와 좌표 캐시 |
 

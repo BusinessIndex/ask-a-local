@@ -99,10 +99,12 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .form .row { display: flex; gap: 8px; }
 .form .row input { flex: 1; min-width: 0; }
 .form .row button { white-space: nowrap; }
-#addrResults { margin: 0; padding: 4px; list-style: none; border: 1px solid var(--line); border-radius: 10px; max-height: 160px; overflow: auto; }
+#addrResults { margin: 0; padding: 4px; list-style: none; border: 1px solid var(--line); border-radius: 10px; max-height: 220px; overflow: auto; }
 #addrResults[hidden] { display: none; }
 #addrResults button { width: 100%; text-align: left; border: 0; background: none; padding: 7px 8px; border-radius: 8px; font-size: 13px; }
 #addrResults button:hover { background: var(--chip); }
+#addrResults .hit { display: block; font-weight: 600; }
+#addrResults small { display: block; color: var(--muted); font-size: 12px; }
 .chips.pick { padding: 0; }
 .count { margin-top: -6px; text-align: right; font-size: 12px; color: var(--muted); }
 .status { margin: 0; font-size: 13px; color: var(--muted); }
